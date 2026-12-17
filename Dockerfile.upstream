@@ -1,0 +1,10 @@
+FROM ghcr.io/astral-sh/uv:python3.14-bookworm
+
+ARG DOMOVOY_REVISION=663fcdae6e2ee55c7393fe732c137d6547905830
+RUN uv pip install --system "domovoy @ git+https://github.com/romaad/domovoy.git@${DOMOVOY_REVISION}" Babel
+
+WORKDIR /app
+COPY apps ./apps
+COPY upstream_apps ./upstream_apps
+COPY upstream_entrypoint.py .
+CMD ["python", "upstream_entrypoint.py"]

@@ -1,0 +1,23 @@
+services:
+  domovoy-upstream:
+    build:
+      context: .
+      dockerfile: Dockerfile.upstream
+    restart: unless-stopped
+    environment:
+      HA_URL: ${HA_URL:?Set the Home Assistant WebSocket URL}
+      HA_TOKEN: ${HA_TOKEN:?Set a Home Assistant access token}
+      SHUF_ALERTS_TELEGRAM_CHAT_ID: ${SHUF_ALERTS_TELEGRAM_CHAT_ID:-}
+      SHUF_ALERTS_MQTT_TOPIC: ${SHUF_ALERTS_MQTT_TOPIC:-shuf/alerts}
+      DOMOVOY_DASHBOARD_REQUIRE_AUTH: ${DOMOVOY_DASHBOARD_REQUIRE_AUTH:-${DOMOVOY_WEB_UI_REQUIRE_AUTH:-true}}
+      DOMOVOY_DASHBOARD_TOKEN: ${DOMOVOY_DASHBOARD_TOKEN:-${DOMOVOY_WEB_UI_TOKEN:-}}
+      DOMOVOY_DASHBOARD_SETTINGS_FILE: /config/storage/web-ui.json
+      DOMOVOY_TIMEZONE: ${DOMOVOY_TIMEZONE:-Europe/London}
+    ports:
+      - "${DOMOVOY_DASHBOARD_BIND:-127.0.0.1}:8765:8082"
+    volumes:
+      - "${HEATING_CONFIG_FILE:-./heating.yml}:/config/heating.yml:ro"
+      - "domovoy-upstream-data:/config/storage"
+
+volumes:
+  domovoy-upstream-data:

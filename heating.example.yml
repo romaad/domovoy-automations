@@ -1,0 +1,27 @@
+demand_thermostats:
+  - climate.living_room
+  - climate.bedroom
+boiler_switch_entity: switch.boiler_relay
+boiler_return_temp_sensor: sensor.boiler_return_temperature
+boiler_target_temp_input: input_number.boiler_flow_setpoint
+notify_targets: []
+trvs:
+  - climate_entity: climate.living_room
+    temp_sensor: sensor.living_room_temperature
+    update_interval_seconds: 300
+  - climate_entity: climate.bedroom
+    temp_sensor: sensor.bedroom_temperature
+    update_interval_seconds: 1800
+# Optional local setpoints. Cron weekdays run from Sunday 0 to Saturday 6.
+# schedule:
+#   - name: Morning warm-up
+#     enabled: true
+#     cron: "0 7 * * *"
+#     targets: {climate.living_room: 20}
+#   - cron: "30 8 * * 0,6"
+#     targets: {climate.bedroom: 19}
+#   - cron: "0 9 1 * *"
+#     targets:
+#       climate.living_room: 20.5
+#       climate.bedroom: 18
+schedule: []

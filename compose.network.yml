@@ -1,0 +1,7 @@
+services:
+  domovoy:
+    environment:
+      DOMOVOY_DASHBOARD_ALLOWED_HOSTS: "${DOMOVOY_DASHBOARD_LAN_IP:?Set the server LAN IPv4 address},${DOMOVOY_DASHBOARD_TAILSCALE_IP:?Set the server Tailscale IPv4 address}"
+    ports:
+      - "${DOMOVOY_DASHBOARD_LAN_IP:?Set the server LAN IPv4 address}:8765:8765"
+      - "${DOMOVOY_DASHBOARD_TAILSCALE_IP:?Set the server Tailscale IPv4 address}:8765:8765"

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Domovoy</title>
+  <link rel="stylesheet" href="/assets/dashboard.css">
+  <script type="module" src="/assets/dashboard.js"></script>
+</head>
+<body>
+  <header>
+    <a href="/" class="brand">Domovoy</a>
+    <span id="connection" role="status">Connecting</span>
+  </header>
+  <div class="layout">
+    <aside><h2>Apps</h2><nav aria-label="Apps" id="apps"></nav></aside>
+    <main>
+      <h1 id="title">App configuration</h1>
+      <div class="tabs" aria-label="Dashboard views">
+        <button type="button" data-panel="configuration" aria-pressed="true">Configuration</button>
+        <button type="button" data-panel="entities" aria-pressed="false">Entity updates</button>
+        <button type="button" data-panel="activity" aria-pressed="false">Runtime logs</button>
+      </div>
+      <section id="configuration" aria-label="Entity configuration">
+        <section id="artifacts" aria-label="App artifacts" hidden></section>
+        <form id="form">
+          <div id="fields"></div>
+          <div class="actions"><button type="submit" id="save" disabled>Save changes</button></div>
+        </form>
+        <p id="status" role="status"></p>
+      </section>
+      <section id="entities" aria-label="Entity updates" hidden>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Entity</th><th scope="col">State</th><th scope="col">Last updated</th></tr></thead>
+          <tbody id="states"></tbody>
+        </table></div>
+      </section>
+      <section id="activity" aria-label="Runtime logs" hidden>
+        <pre id="logs" tabindex="0" aria-label="Recent log lines">Waiting for logs…</pre>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,25 @@
+services:
+  domovoy:
+    build: .
+    image: domovoy-runtime
+    container_name: domovoy
+    restart: unless-stopped
+    environment:
+      # Overrides config.yml so secrets stay out of the repo
+      DOMOVOY_HASS_URL: ${HA_URL:-ws://192.0.2.1:8123}
+      DOMOVOY_HASS_ACCESS_TOKEN: ${HA_TOKEN}
+      DOMOVOY_APPS: ${DOMOVOY_APPS:-heating_apps}
+      DOMOVOY_DEMAND_THERMOSTATS: ${DOMOVOY_DEMAND_THERMOSTATS:-}
+      DOMOVOY_NOTIFY_TARGETS: ${DOMOVOY_NOTIFY_TARGETS:-}
+      DOMOVOY_NOTIFY_TARGET: ${DOMOVOY_NOTIFY_TARGET:-notify.example_recipient_2}
+      DOMOVOY_NOTIFY_TARGET_EXTRA: ${DOMOVOY_NOTIFY_TARGET_EXTRA:-notify.example_recipient_1}
+      DOMOVOY_DASHBOARD_PORT: 8765
+      DOMOVOY_DASHBOARD_HOST: 0.0.0.0
+      DOMOVOY_DATA_DIR: /var/lib/domovoy
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - domovoy-data:/var/lib/domovoy
+
+volumes:
+  domovoy-data:
