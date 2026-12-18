@@ -8,6 +8,8 @@ import signal
 import sys
 from pathlib import Path
 
+from apps.config import load_runtime_environment
+
 from .applications import HassApi, REGISTRY
 from .dashboard import Dashboard
 from .hass import HASSClient
@@ -20,6 +22,7 @@ async def main() -> None:
     logging.basicConfig(level=os.environ.get("DOMOVOY_LOG_LEVEL", "INFO"),
                         stream=sys.stdout, force=True,
                         format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    load_runtime_environment()
     config_path = os.environ.get("DOMOVOY_CONFIG", "config.yml")
     cfg = load_config(config_path)
     app_path = os.environ.get("DOMOVOY_APP_PATH", cfg.get("app_path", "apps"))
@@ -31,6 +34,9 @@ async def main() -> None:
         raise SystemExit("no hass_access_token (config.yml or DOMOVOY_HASS_ACCESS_TOKEN)")
     ws_url = to_ws_url(cfg.get("hass_url", "http://homeassistant.example:8123"))
 
+    import_apps(app_path, suffix=suffix, whitelist=whitelist or None)
+    log.info("loaded %d registered app(s)", len(REGISTRY))
+
     client = HASSClient(ws_url, token)
     stop = asyncio.Event()
     dashboard = None
@@ -40,9 +46,6 @@ async def main() -> None:
     try:
         await client.start()
         log.info("connected to %s", ws_url)
-
-        import_apps(app_path, suffix=suffix, whitelist=whitelist or None)
-        log.info("loaded %d registered app(s)", len(REGISTRY))
 
         notify_targets_env = os.environ.get("DOMOVOY_NOTIFY_TARGETS")
         notify_target_env = os.environ.get("DOMOVOY_NOTIFY_TARGET")

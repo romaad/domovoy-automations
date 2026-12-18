@@ -2,6 +2,7 @@ import os
 
 from pydantic import BaseModel, Field
 
+from apps.config import bundled_app_config
 from apps.heating_control import HeatingController
 from apps.heating_artifacts import heating_artifacts
 from domovoy.applications import AppBase
@@ -17,12 +18,9 @@ class TRVConfig(BaseModel):
 
 
 class HeatingConfig(BaseModel):
-    boiler_switch_entity: str = Field("switch.boiler_rt_switch", json_schema_extra={"entity_domain": "switch", "label": "Boiler switch"})
+    boiler_switch_entity: str = Field(json_schema_extra={"entity_domain": "switch", "label": "Boiler switch"})
     notify_targets: list[str] = Field(
-        default_factory=lambda: [
-            "notify.example_recipient_2",
-            "notify.example_recipient_1",
-        ],
+        default_factory=list,
         json_schema_extra={
             "entity_domain": "notify",
             "label": "Notification recipients",
@@ -30,11 +28,12 @@ class HeatingConfig(BaseModel):
         },
     )
     boiler_return_temp_sensor: str = Field(
-        "sensor.ebusd_bai_returntemp_temp", json_schema_extra={"entity_domain": "sensor", "label": "Boiler return sensor"}
+        json_schema_extra={"entity_domain": "sensor", "label": "Boiler return sensor"}
     )
     boiler_target_temp_input: str = Field(
-        "input_number.boiler_desired_flow_temperature", json_schema_extra={"entity_domain": "input_number", "label": "Flow temperature setpoint"}
+        json_schema_extra={"entity_domain": "input_number", "label": "Flow temperature setpoint"}
     )
+    legacy_heating_enabled_entity: str | None = None
     mqtt_topic: str = "ebusd/bai/SetMode/set"
     boiler_update_interval_seconds: int = 600
 
@@ -50,7 +49,7 @@ class HeatingConfig(BaseModel):
 class HeatingControlApp(AppBase[HeatingConfig]):
     @property
     def artifacts(self):
-        return heating_artifacts(self.config.demand_thermostats or None)
+        return heating_artifacts(self.config.demand_thermostats or None, self.config.legacy_heating_enabled_entity)
 
     async def initialize(self):
         async def publish(config, report):
@@ -68,33 +67,12 @@ class HeatingControlApp(AppBase[HeatingConfig]):
         await self.controller.initialize()
 
 
+config = bundled_app_config("home_heating_control")
+if demand_sources := os.environ.get("DOMOVOY_DEMAND_THERMOSTATS"):
+    config["demand_thermostats"] = [value.strip() for value in demand_sources.split(",") if value.strip()]
+
 register_app(
     app_class=HeatingControlApp,
     app_name="home_heating_control",
-    config=HeatingConfig(
-        demand_thermostats=[value.strip() for value in os.environ.get("DOMOVOY_DEMAND_THERMOSTATS", "").split(",") if value.strip()],
-        trvs=[
-        TRVConfig(
-            temp_sensor="sensor.living_room_t1_temperature",
-            update_interval_seconds=1800,
-            climate_entity="climate.trv_dining_table",
-        ),
-        TRVConfig(
-            temp_sensor="sensor.living_room_t1_temperature",
-            update_interval_seconds=300,
-            climate_entity="climate.living_room_window_trv",
-        ),
-        TRVConfig(
-            temp_sensor="sensor.office_t1_temperature",
-            update_interval_seconds=1800,
-            climate_entity="climate.office_trv",
-            update_on_sensor_change=True,
-        ),
-        TRVConfig(
-            temp_sensor="sensor.bedroom_t1_temperature",
-            climate_entity="climate.main_bed_trv",
-            update_interval_seconds=1800,
-        ),
-        ],
-    ),
+    config=HeatingConfig(**config),
 )

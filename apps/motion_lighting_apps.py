@@ -1,5 +1,6 @@
 from typing import List
 from pydantic import BaseModel
+from apps.config import bundled_app_config
 from domovoy.applications import AppBase
 from domovoy.applications.registration import register_app
 
@@ -37,13 +38,8 @@ class MotionLightApp(AppBase[MotionLightConfig]):
         for light in self.config.lights:
             await self.hass.services.call("light", "turn_off", {"entity_id": light})
 
-# Example Instantiation (Configurable via external means or below)
 register_app(
     app_class=MotionLightApp,
     app_name="living_room_motion_lights",
-    config=MotionLightConfig(
-        motion_sensors=["binary_sensor.living_room_motion"],
-        lights=["light.living_room_main"],
-        timeout_minutes=10
-    ),
+    config=MotionLightConfig(**bundled_app_config("living_room_motion_lights")),
 )

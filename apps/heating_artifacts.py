@@ -58,7 +58,7 @@ class Artifact:
             await asyncio.sleep(0.2)
         raise RuntimeError(f"Home Assistant did not load artifact {entity_id}")
 
-def heating_artifacts(sources: list[str] | None) -> tuple[Artifact, ...]:
+def heating_artifacts(sources: list[str] | None, legacy_toggle: str | None = None) -> tuple[Artifact, ...]:
     if sources is None:
         template = None
     else:
@@ -67,6 +67,6 @@ def heating_artifacts(sources: list[str] | None) -> tuple[Artifact, ...]:
         tests = [f"is_state_attr('{entity}', 'hvac_action', 'heating')" for entity in dict.fromkeys(sources)]
         template = "{{ " + (" or ".join(tests) or "false") + " }}"
     return (
-        Artifact("heating_enabled", "input_boolean", "Heating enabled", seed_from="input_boolean.heating_enabled"),
+        Artifact("heating_enabled", "input_boolean", "Heating enabled", seed_from=legacy_toggle),
         Artifact("heating_required", "binary_sensor", "Heating required", template=template),
     )

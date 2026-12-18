@@ -67,6 +67,7 @@ class HeatingConfig(AppConfigBase):
     schedule: list[WeeklySetpoint] = field(default_factory=list, metadata={"dashboard": DashboardConfig(
         label="TRV schedule", weekly_setpoints=True, setpoint_entities_from=("trvs", "climate_entity"),
     )})
+    legacy_heating_enabled_entity: str | None = None
     mqtt_topic: str = "ebusd/bai/SetMode/set"
     boiler_update_interval_seconds: int = 600
 
@@ -175,7 +176,7 @@ class HeatingControlApp(DashboardMixin, AppBase[HeatingConfig]):
         self.bridge = HeatingHomeAssistant(self.hass, os.environ["HA_URL"], os.environ["HA_TOKEN"])
         artifacts = {}
         rows = []
-        for spec in heating_artifacts(self.config.demand_thermostats):
+        for spec in heating_artifacts(self.config.demand_thermostats, self.config.legacy_heating_enabled_entity):
             entity = await spec.ensure(self.bridge, self.meta.get_app_name())
             artifacts[spec.name] = entity
             rows.append(DashboardArtifact(entity_id=entity, label=spec.label))

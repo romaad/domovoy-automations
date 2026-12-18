@@ -2,6 +2,7 @@ import os
 import csv
 from datetime import datetime, timedelta
 from pydantic import BaseModel
+from apps.config import bundled_app_config
 from domovoy.applications import AppBase
 from domovoy.applications.registration import register_app
 
@@ -53,12 +54,5 @@ class EnergyTrackingApp(AppBase[EnergyTrackingConfig]):
 register_app(
     app_class=EnergyTrackingApp,
     app_name="daily_energy_tracker",
-    config=EnergyTrackingConfig(
-        tracked_entities={
-            "boiler_demand": "sensor.boiler_energy_daily",
-            "burner_heating": "sensor.burner_heating_daily",
-            "refrigerator": "sensor.refrigerator_energy_daily",
-            "washer_dishwasher": "sensor.washer_dishwasher_energy_daily"
-        }
-    ),
+    config=EnergyTrackingConfig(**bundled_app_config("daily_energy_tracker")),
 )

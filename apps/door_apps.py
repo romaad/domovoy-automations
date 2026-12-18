@@ -1,18 +1,22 @@
+from pydantic import BaseModel, Field
+
+from apps.config import bundled_app_config
 from domovoy.applications import AppBase
 from domovoy.applications.registration import register_app
 
-class DoorNotificationsApp(AppBase):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.doors = [
-            "binary_sensor.0xa4c138962308f00b_contact",
-            "binary_sensor.garden_door_contact",
-            "binary_sensor.garden_patio_door_contact"
-        ]
+
+class DoorNotificationsConfig(BaseModel):
+    doors: list[str]
+    cameras: list[str] = Field(default_factory=list)
+    telegram_targets: list[str] = Field(default_factory=list)
+    long_open_notify_targets: list[str] = Field(default_factory=list)
+
+
+class DoorNotificationsApp(AppBase[DoorNotificationsConfig]):
 
     async def initialize(self):
         self.log.info("Initializing Door Notifications App")
-        for door in self.doors:
+        for door in self.config.doors:
             self.callbacks.listen_state(
                 entity_id=door,
                 callback=self.on_door_state_change
@@ -38,18 +42,20 @@ class DoorNotificationsApp(AppBase):
 
         # Take snapshot
         snapshot_file = f"/media/{entity}/door_{status}_snapshot.jpg"
-        await self.hass.services.call("camera", "snapshot", {
-            "entity_id": ["camera.front_door", "camera.garden"],
-            "filename": snapshot_file
-        })
+        if self.config.cameras:
+            await self.hass.services.call("camera", "snapshot", {
+                "entity_id": self.config.cameras,
+                "filename": snapshot_file
+            })
 
         # Send Telegram Photo
-        await self.hass.services.call("telegram_bot", "send_photo", {
-            "target": ["0"],
-            "file": snapshot_file,
-            "caption": f"{emoji} {friendly_name} was {status}",
-            "verify_ssl": True
-        })
+        if self.config.cameras and self.config.telegram_targets:
+            await self.hass.services.call("telegram_bot", "send_photo", {
+                "target": self.config.telegram_targets,
+                "file": snapshot_file,
+                "caption": f"{emoji} {friendly_name} was {status}",
+                "verify_ssl": True
+            })
 
     async def on_door_open_too_long(self, entity, old, new):
         state_obj = await self.hass.states.get(entity)
@@ -59,9 +65,15 @@ class DoorNotificationsApp(AppBase):
         self.log.info(msg)
 
         await self.hass.services.call("notify", "notify", {"message": msg})
-        await self.hass.services.call("notify", "send_message", {
-            "message": msg,
-            "target": ["device/00000000000000000000000000000001"]
-        })
+        if self.config.long_open_notify_targets:
+            await self.hass.services.call("notify", "send_message", {
+                "message": msg,
+                "target": self.config.long_open_notify_targets
+            })
 
-register_app(app_class=DoorNotificationsApp, app_name="door_notifications")
+
+register_app(
+    app_class=DoorNotificationsApp,
+    app_name="door_notifications",
+    config=DoorNotificationsConfig(**bundled_app_config("door_notifications")),
+)

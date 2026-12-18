@@ -5,6 +5,7 @@ __pycache__/
 data/
 
 /heating.yml
+/config/local/
 
 .env.dashboard
 /backup/

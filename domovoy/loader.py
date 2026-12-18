@@ -52,10 +52,11 @@ def import_apps(app_path: str, suffix: str = "_apps",
     for fn in sorted(os.listdir(app_path)):
         if not fn.endswith(".py") or fn.startswith("_"):
             continue
-        if not fn.endswith(f"{suffix}.py"):
-            continue
         name = fn[:-3]
-        if whitelist and name not in whitelist:
+        if whitelist:
+            if name not in whitelist:
+                continue
+        elif not name.endswith(suffix):
             continue
         spec = importlib.util.spec_from_file_location(name, os.path.join(app_path, fn))
         mod = importlib.util.module_from_spec(spec)

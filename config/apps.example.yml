@@ -1,0 +1,33 @@
+# Copy to config/local/apps.yml for the bundled runtime.
+home_heating_control:
+  boiler_switch_entity: switch.example_boiler
+  boiler_return_temp_sensor: sensor.example_boiler_return_temperature
+  boiler_target_temp_input: input_number.example_boiler_flow_temperature
+  notify_targets: []
+  demand_thermostats:
+    - climate.example_thermostat
+  trvs:
+    - climate_entity: climate.example_radiator
+      temp_sensor: sensor.example_room_temperature
+      update_interval_seconds: 300
+  # Optional existing toggle to seed the app-owned toggle at first startup.
+  # legacy_heating_enabled_entity: input_boolean.example_heating_enabled
+
+door_notifications:
+  doors: [binary_sensor.example_door]
+  cameras: [camera.example_entry]
+  telegram_targets: []
+  long_open_notify_targets: []
+
+living_room_motion_lights:
+  motion_sensors: [binary_sensor.example_motion]
+  lights: [light.example_room]
+  timeout_minutes: 10
+
+tapo_doorbell_interception:
+  virtual_relay: input_boolean.example_doorbell
+  media_players: [media_player.example_speaker]
+
+daily_energy_tracker:
+  tracked_entities:
+    example_daily_energy: sensor.example_daily_energy

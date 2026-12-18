@@ -5,6 +5,10 @@ boiler_switch_entity: switch.boiler_relay
 boiler_return_temp_sensor: sensor.boiler_return_temperature
 boiler_target_temp_input: input_number.boiler_flow_setpoint
 notify_targets: []
+# Optional existing toggle to seed the app-owned toggle at first startup.
+# legacy_heating_enabled_entity: input_boolean.example_heating_enabled
+# Override if your eBUS installation publishes to a different command topic.
+# mqtt_topic: ebusd/bai/SetMode/set
 trvs:
   - climate_entity: climate.living_room
     temp_sensor: sensor.living_room_temperature

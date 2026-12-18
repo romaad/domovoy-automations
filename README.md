@@ -16,13 +16,17 @@ I use Docker and Docker Compose to run the same pinned Domovoy revision in devel
 ```sh
 git clone https://github.com/romaad/domovoy-automations.git
 cd domovoy-automations
-cp .env.example .env
+mkdir -p config/local
+cp config/runtime.example.yml config/local/runtime.yml
 cp heating.example.yml heating.yml
+chmod 600 config/local/runtime.yml heating.yml
 ```
 
-Set `HA_URL` and `HA_TOKEN` in `.env`. The token is a Home Assistant long-lived access token. Use an admin account for the calls that create helpers and dashboards. Set `DOMOVOY_DASHBOARD_TOKEN` to a separate password for the Domovoy web UI. Keep your filled-in `.env` and `heating.yml` local. [Example heating configuration](heating.example.yml)
+Set `HA_URL` and `HA_TOKEN` in `config/local/runtime.yml`. The token is a Home Assistant long-lived access token. Use an admin account for the calls that create helpers and dashboards. Set `DOMOVOY_DASHBOARD_TOKEN` to a separate password for the Domovoy web UI. The private files are Git-ignored and mounted read-only. [Runtime example](config/runtime.example.yml)
 
-In `heating.yml`, map the boiler relay, thermostats and room sensors to your Home Assistant entities. Fill in `demand_thermostats` with the thermostats that can turn on the boiler. For camera alerts, set `SHUF_ALERTS_TELEGRAM_CHAT_ID` after configuring the Home Assistant Telegram Bot integration. Set `SHUF_ALERTS_MQTT_TOPIC` if you use a topic other than `shuf/alerts`. [Compose configuration](compose.upstream.yml)
+In `heating.yml`, map the boiler relay, thermostats and room sensors to your Home Assistant entities. Fill in `demand_thermostats` with the thermostats that can turn on the boiler. For camera alerts, set `SHUF_ALERTS_TELEGRAM_CHAT_ID` in `runtime.yml` after configuring the Home Assistant Telegram Bot integration. Set `SHUF_ALERTS_MQTT_TOPIC` for a custom topic. [Heating example](heating.example.yml)
+
+Set `DOMOVOY_LOCAL_CONFIG_DIR` and `HEATING_CONFIG_FILE` in the Compose environment to mount private YAML from another directory or checkout. Values in `runtime.yml` override the matching environment settings. Existing upstream deployments can keep their `.env` while moving settings to YAML. [Compose configuration](compose.upstream.yml)
 
 ```sh
 docker compose -f compose.upstream.yml up -d --build
@@ -87,11 +91,12 @@ without retrying the temperature changes.
 
 ## Earlier deployment
 
-The `heating_apps` module controls boiler demand, publishes the boiler flow
-temperature, and forwards the living-room, office, and main-bedroom sensor readings to
-their TRVs. Each valve falls back to its own onboard temperature when its
-room sensor is unavailable. It uses the Home Assistant URL and long-lived access token from the local
-`.env` file. The Docker service loads only `heating_apps` by default.
+The bundled Docker service reads Home Assistant connection settings from
+`config/local/runtime.yml` and app mappings from `config/local/apps.yml`. Copy
+`config/apps.example.yml` to `config/local/apps.yml` and fill in your entity
+IDs and notification targets before starting the bundled service. The service
+loads `heating_apps` by default. To load additional modules, set `DOMOVOY_APPS`
+to a comma-separated list of module names without the `.py` extension.
 
 For a cutover, disable the native Home Assistant automations **Turn boiler on
 when heating is required**, **Switch boiler off when no heating is required**,
@@ -100,17 +105,16 @@ temp**, then rebuild and start the service with `docker compose up -d --build`.
 Check `docker compose logs domovoy` for the connection and app initialization.
 The boiler reconciles against Home Assistant's current demand at startup.
 Domovoy creates and reuses two app-owned Home Assistant helpers,
-`input_boolean.domovoy_home_heating_control_heating_enabled` and
-`binary_sensor.domovoy_home_heating_control_heating_required`. They appear
-as read-only app artifacts in the dashboard. Use the new input boolean
-in Home Assistant to enable or disable heating. The first creation copies
-the legacy toggle's state. The demand sensor uses the thermostat IDs in the
-user's heating config. Helper creation and configuration require a Home
-Assistant admin token.
+for the heating toggle and demand sensor. They appear as read-only app
+artifacts in the dashboard. Use the app-owned input boolean in Home Assistant
+to enable or disable heating. Set `legacy_heating_enabled_entity` in the
+heating configuration to copy an existing toggle's state when the app first
+creates its helper. The demand sensor uses the configured thermostat IDs.
+Helper creation and configuration require a Home Assistant admin token.
 TRV inputs receive the current sensor readings at startup, then refresh at
-their configured intervals. The dining-table Hive valve takes integer
-hundredths of a degree and refreshes every 30 minutes in Auto Offset Mode. To roll
-back, stop Domovoy before re-enabling those five native automations.
+their configured intervals. Hive valves that use Auto Offset Mode take
+integer hundredths of a degree. To roll back, stop Domovoy before re-enabling
+the native automations.
 
 In Domovoy, choose the TRV's climate entity and its room temperature
 sensor. Domovoy discovers the external input, onboard temperature, and

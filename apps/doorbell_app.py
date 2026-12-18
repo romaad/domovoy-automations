@@ -1,4 +1,5 @@
 from pydantic import BaseModel
+from apps.config import bundled_app_config
 from domovoy.applications import AppBase
 from domovoy.applications.registration import register_app
 
@@ -40,9 +41,5 @@ class DoorbellApp(AppBase[DoorbellConfig]):
 register_app(
     app_class=DoorbellApp,
     app_name="tapo_doorbell_interception",
-    config=DoorbellConfig(
-        virtual_relay="input_boolean.virtual_doorbell_relay",
-        notification_message="Ding dong! Someone is at the front door.",
-        media_players=["media_player.living_room_speaker", "media_player.kitchen_speaker"]
-    ),
+    config=DoorbellConfig(**bundled_app_config("tapo_doorbell_interception")),
 )

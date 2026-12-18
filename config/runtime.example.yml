@@ -1,0 +1,10 @@
+# Copy to config/local/runtime.yml and fill in the values for your deployment.
+HA_URL: http://homeassistant.example:8123
+HA_TOKEN: ""
+DOMOVOY_TIMEZONE: Europe/London
+DOMOVOY_DASHBOARD_REQUIRE_AUTH: true
+DOMOVOY_DASHBOARD_TOKEN: ""
+
+# Optional Shuf camera alerts. Quote the chat ID if you store it as text.
+# SHUF_ALERTS_TELEGRAM_CHAT_ID: "-1000000000000"
+# SHUF_ALERTS_MQTT_TOPIC: shuf/alerts
